@@ -1,0 +1,827 @@
+<div class="min-h-screen bg-[#060913] text-[#F8FAFC] flex flex-col">
+
+  <!-- Cabeçalho Global -->
+  <header class="border-b border-slate-800/80 bg-[#0A0F1E]/90 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-4">
+      <a routerLink="/inicio" class="flex items-center gap-3 cursor-pointer">
+        <div class="w-9 h-9 rounded-xl bg-orange-500 flex items-center justify-center font-black text-slate-950 shadow-lg shadow-orange-500/30">
+          C
+        </div>
+        <div>
+          <span class="text-lg font-extrabold tracking-tight block leading-none text-[#F8FAFC]">Chronicals</span>
+          <span class="text-[11px] text-orange-400 font-medium">A sua leitura, na ordem certa.</span>
+        </div>
+      </a>
+
+      <!-- Menu de Navegação por Rotas -->
+      <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-400">
+        <a
+          routerLink="/inicio"
+          routerLinkActive="text-orange-400 font-semibold border-b-2 border-orange-500"
+          class="hover:text-[#F8FAFC] py-5 transition cursor-pointer">
+          Início
+        </a>
+        <a
+          routerLink="/catalogo"
+          routerLinkActive="text-orange-400 font-semibold border-b-2 border-orange-500"
+          class="hover:text-[#F8FAFC] py-5 transition cursor-pointer">
+          Catálogo
+        </a>
+        <a
+          routerLink="/autores"
+          routerLinkActive="text-orange-400 font-semibold border-b-2 border-orange-500"
+          class="hover:text-[#F8FAFC] py-5 transition cursor-pointer">
+          Autores
+        </a>
+        <a
+          routerLink="/cronologia"
+          routerLinkActive="text-orange-400 font-semibold border-b-2 border-orange-500"
+          class="hover:text-[#F8FAFC] py-5 transition cursor-pointer">
+          Cronologia
+        </a>
+      </nav>
+
+      <div class="flex items-center gap-2.5">
+        <input
+          type="text"
+          [(ngModel)]="termoBusca"
+          placeholder="Buscar no catálogo ou autor..."
+          class="hidden lg:block w-52 px-3.5 py-1.5 rounded-lg bg-[#060913] border border-slate-800 text-xs text-[#F8FAFC] placeholder-slate-500 focus:outline-none focus:border-orange-500 transition"
+        />
+
+        <!-- Alternador de Perfil -->
+        <button
+          (click)="alternarModoAdmin()"
+          title="Alternar visão entre Administrador e Leitor Comum"
+          [class]="isAdmin
+            ? 'px-3 py-1.5 rounded-lg bg-emerald-950/80 text-emerald-400 border border-emerald-700/60 text-[11px] font-bold'
+            : 'px-3 py-1.5 rounded-lg bg-slate-900 text-slate-400 border border-slate-700 text-[11px] font-semibold'">
+          {{ isAdmin ? 'Perfil: Admin' : 'Perfil: Leitor' }}
+        </button>
+
+        @if (isAdmin) {
+          <button
+            (click)="abrirModalCadastro()"
+            class="px-3.5 py-2 rounded-lg bg-orange-500 hover:bg-orange-400 text-slate-950 text-xs font-extrabold transition shadow-md shadow-orange-500/20">
+            + Obra
+          </button>
+        }
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl w-full mx-auto px-6 py-8 flex-1">
+
+    <!-- Sub-abas internas da página Catálogo -->
+    <div class="flex items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-800/70">
+      <div class="flex items-center gap-2">
+        <button
+          (click)="subAbaCatalogo = 'explorar'; itemSelecionado = null"
+          [class]="subAbaCatalogo === 'explorar'
+            ? 'px-4 py-2 rounded-xl text-xs font-extrabold bg-orange-500 text-slate-950 shadow-md shadow-orange-500/20'
+            : 'px-4 py-2 rounded-xl text-xs font-semibold bg-[#0D1326] text-slate-400 border border-slate-800 hover:text-white transition'">
+          Catálogo Geral
+        </button>
+
+        <button
+          (click)="subAbaCatalogo = 'minha-lista'; itemSelecionado = null"
+          [class]="subAbaCatalogo === 'minha-lista'
+            ? 'px-4 py-2 rounded-xl text-xs font-extrabold bg-orange-500 text-slate-950 shadow-md shadow-orange-500/20 flex items-center gap-2'
+            : 'px-4 py-2 rounded-xl text-xs font-semibold bg-[#0D1326] text-slate-400 border border-slate-800 hover:text-white transition flex items-center gap-2'">
+          <span>Minha Lista de Leitura</span>
+          <span
+            [class]="subAbaCatalogo === 'minha-lista'
+              ? 'px-1.5 py-0.5 rounded-full text-[10px] font-black bg-slate-950 text-orange-400'
+              : 'px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-orange-500/20 text-orange-400'">
+            {{ totalNaMinhaLista }}
+          </span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== VISÃO 1: CATÁLOGO GERAL ==================== -->
+    @if (subAbaCatalogo === 'explorar') {
+
+      <section class="mb-8">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-widest text-orange-400">Cronologia Oficial & Spin-offs</span>
+            <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight mt-0.5">
+              Universo <span class="text-orange-500">{{ universoAtivo || 'Nenhum selecionado' }}</span>
+            </h1>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5">
+            @for (tipo of tiposArco; track tipo) {
+              <button
+                (click)="filtroArco = tipo"
+                [class]="filtroArco === tipo
+                  ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-orange-500/15 text-orange-400 border border-orange-500/50'
+                  : 'px-3 py-1.5 rounded-lg text-xs font-medium bg-[#0D1326] text-slate-400 border border-slate-800 hover:text-slate-200 transition'">
+                {{ tipo }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <!-- Abas de Universos (CRUD exclusivo Admin) -->
+        <div class="flex items-center gap-2 overflow-x-auto pb-2 border-b border-slate-800/80">
+          @for (uni of universos; track uni) {
+            <div
+              (click)="selecionarUniverso(uni)"
+              [class]="universoAtivo === uni
+                ? 'px-3.5 py-2 rounded-t-lg text-xs font-extrabold bg-orange-500 text-slate-950 cursor-pointer flex items-center gap-2 shrink-0'
+                : 'px-3.5 py-2 rounded-t-lg text-xs font-medium bg-[#0D1326] text-slate-400 hover:bg-slate-800 hover:text-[#F8FAFC] transition cursor-pointer flex items-center gap-2 shrink-0'">
+              <span>{{ uni }}</span>
+
+              @if (isAdmin) {
+                <button
+                  type="button"
+                  (click)="abrirModalEditarUniverso(uni, $event)"
+                  title="Renomear ou excluir universo (Admin)"
+                  [class]="universoAtivo === uni
+                    ? 'px-1.5 py-0.5 rounded bg-black/20 hover:bg-black/35 text-slate-950 text-[10px] font-bold'
+                    : 'px-1.5 py-0.5 rounded bg-slate-800 hover:bg-orange-500 text-slate-300 hover:text-slate-950 text-[10px] font-bold'">
+                  ✎
+                </button>
+              }
+            </div>
+          }
+
+          @if (isAdmin) {
+            <button
+              type="button"
+              (click)="abrirModalNovoUniverso()"
+              class="px-3 py-2 rounded-t-lg text-xs font-bold bg-[#0D1326] text-orange-400 border border-dashed border-orange-500/50 hover:bg-orange-500/15 transition shrink-0">
+              + Novo Universo
+            </button>
+          }
+        </div>
+      </section>
+
+      <!-- Carrossel Horizontal -->
+      <section class="relative mb-10">
+        <div class="hidden sm:block absolute top-11 left-0 right-0 h-0.5 bg-gradient-to-r from-orange-500 via-slate-800 to-transparent z-0"></div>
+
+        <div class="flex gap-6 overflow-x-auto pb-6 pt-2 snap-x">
+          @for (item of timelineFiltrada; track item.id) {
+            <article
+              (click)="abrirDetalhes(item)"
+              class="snap-start shrink-0 w-72 group cursor-pointer relative z-10">
+
+              <div class="flex items-center justify-between mb-3 pr-2">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-7 h-7 rounded-full bg-[#060913] border-2 border-orange-500 flex items-center justify-center text-xs font-extrabold text-orange-400 group-hover:bg-orange-500 group-hover:text-slate-950 transition">
+                    {{ item.ordemCronologica }}º
+                  </span>
+                  <span class="text-xs font-mono font-semibold text-slate-300 bg-[#0D1326] px-2.5 py-0.5 rounded border border-slate-800">
+                    {{ item.marcoTemporal }}
+                  </span>
+                </div>
+
+                <div class="flex items-center gap-2">
+                  @if (isAdmin) {
+                    <button
+                      (click)="abrirModalEdicao(item, $event)"
+                      title="Editar item (Admin)"
+                      class="px-2 py-0.5 rounded bg-slate-800 hover:bg-orange-500 text-slate-300 hover:text-slate-950 text-[11px] font-bold transition">
+                      Editar
+                    </button>
+                  }
+                  <span class="text-xs font-bold text-orange-400">
+                    ★ {{ item.notaComunidade }}
+                  </span>
+                </div>
+              </div>
+
+              <div
+                [class]="itemSelecionado?.id === item.id ? 'ring-2 ring-orange-500 border-orange-500' : 'border-slate-800/90'"
+                class="rounded-2xl bg-[#0D1326] border overflow-hidden group-hover:-translate-y-1 transition-all duration-200 shadow-xl flex flex-col h-[455px]">
+
+                <div class="relative h-52 overflow-hidden bg-gradient-to-br {{ item.corCapa }}">
+                  @if (item.capaUrl) {
+                    <img
+                      [src]="item.capaUrl"
+                      [alt]="item.titulo"
+                      (error)="tratarErroImagem($event)"
+                      class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300"
+                    />
+                  }
+
+                  <div class="absolute inset-0 bg-gradient-to-t from-[#0D1326] via-[#0D1326]/30 to-black/40"></div>
+
+                  <div class="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
+                    <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-black/70 text-white backdrop-blur-sm">
+                      {{ item.midia }}
+                    </span>
+                    <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-orange-500 text-slate-950 shadow">
+                      {{ item.categoriaArco }}
+                    </span>
+                  </div>
+
+                  <div class="absolute bottom-2 left-3 right-3">
+                    <h2 class="text-base font-extrabold leading-snug text-white drop-shadow">
+                      {{ item.titulo }}
+                    </h2>
+                  </div>
+                </div>
+
+                <div class="p-4 flex-1 flex flex-col justify-between">
+                  <div>
+                    <p class="text-[11px] text-slate-400 mb-1">Por <strong class="text-slate-200">{{ item.autor }}</strong></p>
+                    <p class="text-xs text-slate-400 line-clamp-2">{{ item.sinopseCurta }}</p>
+                  </div>
+
+                  <!-- Botões de Lista Pessoal do Leitor -->
+                  <div class="pt-2 border-t border-slate-800/80 space-y-2.5">
+                    <div>
+                      <span class="text-[10px] uppercase font-bold tracking-wider text-slate-500 block mb-1">Minha Lista de Leitura:</span>
+                      <div class="grid grid-cols-3 gap-1">
+                        @for (st of statusLeituraOpcoes; track st) {
+                          <button
+                            type="button"
+                            (click)="marcarStatusLeitura(item.id, st, $event)"
+                            [class]="obterRegistroLeitura(item.id)?.status === st
+                              ? 'py-1 px-1.5 rounded text-[10px] font-extrabold bg-orange-500/20 text-orange-400 border border-orange-500'
+                              : 'py-1 px-1.5 rounded text-[10px] font-medium bg-[#060913] text-slate-400 border border-slate-800 hover:text-white transition'">
+                            {{ st }}
+                          </button>
+                        }
+                      </div>
+                    </div>
+
+                    <div class="flex items-center justify-between">
+                      <span class="text-[11px] text-slate-400">Sua nota:</span>
+                      <div class="flex items-center gap-1">
+                        @for (estrela of [1, 2, 3, 4, 5]; track estrela) {
+                          <button
+                            (click)="avaliarItem(item, estrela, $event)"
+                            [class]="estrela <= item.minhaNota ? 'text-orange-400 scale-110' : 'text-slate-600 hover:text-orange-300'"
+                            class="text-base leading-none transition-transform duration-150">
+                            ★
+                          </button>
+                        }
+                      </div>
+                    </div>
+
+                    <button
+                      (click)="abrirOndeComprar(item, $event)"
+                      class="w-full py-2 rounded-xl bg-orange-500 hover:bg-orange-400 active:scale-[0.99] text-slate-950 font-extrabold text-xs uppercase tracking-wide transition shadow-md shadow-orange-500/20">
+                      Onde Comprar ({{ item.lojas.length }})
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </article>
+          } @empty {
+            <div class="w-full py-12 text-center border border-dashed border-slate-800 rounded-2xl text-slate-500 text-sm">
+              @if (universos.length === 0) {
+                Nenhum universo cadastrado ainda. {{ isAdmin ? 'Clique em "+ Novo Universo" ou "+ Obra" para começar.' : 'Aguarde o administrador cadastrar as primeiras obras.' }}
+              } @else {
+                Nenhum título cadastrado no universo <strong class="text-slate-300">{{ universoAtivo }}</strong> ainda.
+              }
+            </div>
+          }
+        </div>
+      </section>
+    }
+
+    <!-- ==================== VISÃO 2: MINHA LISTA DE LEITURA ==================== -->
+    @if (subAbaCatalogo === 'minha-lista') {
+      <section class="mb-10 space-y-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-5">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-widest text-orange-400">Estante Pessoal do Leitor</span>
+            <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight mt-0.5">
+              Minha Lista de <span class="text-orange-500">Leitura</span>
+            </h1>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button
+              (click)="filtroStatusLista = 'Todos'"
+              [class]="filtroStatusLista === 'Todos'
+                ? 'px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-orange-500 text-slate-950'
+                : 'px-3.5 py-1.5 rounded-lg text-xs font-medium bg-[#0D1326] text-slate-400 border border-slate-800 hover:text-white'">
+              Todos ({{ totalNaMinhaLista }})
+            </button>
+
+            @for (st of statusLeituraOpcoes; track st) {
+              <button
+                (click)="filtroStatusLista = st"
+                [class]="filtroStatusLista === st
+                  ? 'px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-orange-500 text-slate-950'
+                  : 'px-3.5 py-1.5 rounded-lg text-xs font-medium bg-[#0D1326] text-slate-400 border border-slate-800 hover:text-white'">
+                {{ st }} ({{ contarPorStatus(st) }})
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          @for (entry of minhaListaCompleta; track entry.item.id) {
+            <div
+              (click)="abrirDetalhes(entry.item)"
+              class="rounded-2xl bg-[#0D1326] border border-slate-800 hover:border-orange-500/60 p-4 flex gap-4 cursor-pointer transition shadow-lg">
+
+              <div class="w-24 h-36 rounded-xl overflow-hidden shrink-0 bg-gradient-to-br {{ entry.item.corCapa }} relative">
+                @if (entry.item.capaUrl) {
+                  <img
+                    [src]="entry.item.capaUrl"
+                    [alt]="entry.item.titulo"
+                    (error)="tratarErroImagem($event)"
+                    class="w-full h-full object-cover"
+                  />
+                }
+                <span class="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/80 text-[10px] font-extrabold text-orange-400">
+                  {{ entry.item.ordemCronologica }}º
+                </span>
+              </div>
+
+              <div class="flex-1 flex flex-col justify-between min-w-0">
+                <div>
+                  <div class="flex items-start justify-between gap-2">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-orange-400">
+                      {{ entry.item.universo }} • {{ entry.item.midia }}
+                    </span>
+                    <button
+                      type="button"
+                      (click)="removerDaMinhaLista(entry.item.id, $event)"
+                      title="Remover da minha lista"
+                      class="text-slate-500 hover:text-red-400 text-xs font-bold">
+                      ✕
+                    </button>
+                  </div>
+
+                  <h3 class="text-sm font-extrabold text-[#F8FAFC] truncate mt-0.5">{{ entry.item.titulo }}</h3>
+                  <p class="text-[11px] text-slate-400">{{ entry.item.autor }}</p>
+                </div>
+
+                <div class="space-y-2 pt-2 border-t border-slate-800/80" (click)="$event.stopPropagation()">
+                  <div class="flex items-center gap-1.5">
+                    <select
+                      [ngModel]="entry.registro.status"
+                      (ngModelChange)="marcarStatusLeitura(entry.item.id, $event)"
+                      class="px-2 py-1 rounded bg-[#060913] border border-slate-700 text-[11px] font-bold text-orange-400 focus:border-orange-500 focus:outline-none">
+                      @for (st of statusLeituraOpcoes; track st) {
+                        <option [value]="st">{{ st }}</option>
+                      }
+                    </select>
+
+                    <input
+                      type="text"
+                      [ngModel]="entry.registro.progressoAtual"
+                      (ngModelChange)="salvarProgressoLeitura(entry.item.id, $event)"
+                      placeholder="Ex: Cap. 15 / Vol. 2"
+                      class="flex-1 min-w-0 px-2.5 py-1 rounded bg-[#060913] border border-slate-800 text-[11px] text-white placeholder-slate-500 focus:border-orange-500 focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          } @empty {
+            <div class="col-span-full py-14 text-center border border-dashed border-slate-800 rounded-2xl space-y-2">
+              <p class="text-sm text-slate-400">Sua lista está vazia neste filtro.</p>
+              <button
+                (click)="subAbaCatalogo = 'explorar'"
+                class="px-4 py-2 rounded-lg bg-orange-500 hover:bg-orange-400 text-slate-950 text-xs font-extrabold transition">
+                Explorar Catálogo para Adicionar Obras
+              </button>
+            </div>
+          }
+        </div>
+      </section>
+    }
+
+    <!-- ==================== PAINEL INFERIOR DE DETALHES ==================== -->
+    @if (itemSelecionado) {
+      <section class="p-6 rounded-2xl bg-[#0D1326] border border-orange-500/40 shadow-2xl space-y-6">
+        
+        <div class="flex flex-col lg:flex-row justify-between gap-6 pb-6 border-b border-slate-800">
+          <div class="max-w-2xl space-y-3">
+            <div class="flex flex-wrap items-center gap-3">
+              <span class="text-xs text-orange-400 font-bold uppercase">
+                {{ itemSelecionado.ordemCronologica }}º na Ordem • {{ itemSelecionado.marcoTemporal }} • {{ itemSelecionado.categoriaArco }}
+              </span>
+
+              @if (isAdmin) {
+                <button
+                  (click)="abrirModalEdicao(itemSelecionado)"
+                  class="px-3 py-1 rounded-lg bg-orange-500/15 text-orange-400 border border-orange-500/40 hover:bg-orange-500 hover:text-slate-950 text-xs font-bold transition">
+                  Editar Dados do Item (Admin)
+                </button>
+              }
+            </div>
+
+            <h3 class="text-2xl font-extrabold text-[#F8FAFC]">{{ itemSelecionado.titulo }}</h3>
+            <p class="text-sm text-slate-300">{{ itemSelecionado.sinopseCurta }}</p>
+
+            <!-- Barra Pessoal do Leitor dentro dos Detalhes -->
+            <div class="p-3.5 rounded-xl bg-[#060913] border border-slate-800 flex flex-wrap items-center gap-3">
+              <span class="text-xs font-bold text-slate-300">Seu status de leitura:</span>
+              <div class="flex gap-1.5">
+                @for (st of statusLeituraOpcoes; track st) {
+                  <button
+                    type="button"
+                    (click)="marcarStatusLeitura(itemSelecionado.id, st)"
+                    [class]="obterRegistroLeitura(itemSelecionado.id)?.status === st
+                      ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-orange-500 text-slate-950'
+                      : 'px-3 py-1.5 rounded-lg text-xs font-medium bg-[#0D1326] text-slate-400 border border-slate-800 hover:text-white'">
+                    {{ st }}
+                  </button>
+                }
+              </div>
+
+              @if (obterRegistroLeitura(itemSelecionado.id); as reg) {
+                <input
+                  type="text"
+                  [ngModel]="reg.progressoAtual"
+                  (ngModelChange)="salvarProgressoLeitura(itemSelecionado.id, $event)"
+                  placeholder="Onde você parou? (Ex: Cap. 24)"
+                  class="px-3 py-1.5 rounded-lg bg-[#0D1326] border border-slate-700 text-xs text-white placeholder-slate-500 focus:border-orange-500 focus:outline-none"
+                />
+              }
+            </div>
+          </div>
+
+          <!-- Box de Lojas e Links de Compra -->
+          <div class="bg-[#060913] p-4 rounded-xl border border-slate-800 w-full lg:w-[380px]">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-orange-400">
+                Onde Comprar ({{ itemSelecionado.lojas.length }})
+              </span>
+              <button (click)="itemSelecionado = null" class="text-xs text-slate-400 hover:text-white">✕ Fechar</button>
+            </div>
+
+            <div class="space-y-2 max-h-48 overflow-y-auto pr-1 mb-3">
+              @for (loja of itemSelecionado.lojas; track $index) {
+                <div class="flex items-center gap-2">
+                  <a
+                    [href]="loja.url"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="flex-1 flex items-center justify-between p-2.5 rounded-lg bg-[#0D1326] hover:border-orange-500 border border-slate-800 transition">
+                    <div>
+                      <p class="text-xs font-bold text-[#F8FAFC]">{{ loja.nome }}</p>
+                      <p class="text-[10px] text-slate-400">{{ loja.formato }}</p>
+                    </div>
+                    <span class="px-2.5 py-1 rounded bg-orange-500 text-slate-950 font-extrabold text-xs">
+                      {{ loja.precoEstimado }}
+                    </span>
+                  </a>
+                  @if (isAdmin) {
+                    <button
+                      (click)="removerLojaDoItemSelecionado($index)"
+                      title="Remover loja (Admin)"
+                      class="p-2 rounded-lg bg-[#0D1326] border border-slate-800 text-slate-500 hover:text-red-400 hover:border-red-500/40 text-xs transition">
+                      ✕
+                    </button>
+                  }
+                </div>
+              } @empty {
+                <p class="text-xs text-slate-500 py-2">Nenhuma loja cadastrada para este título ainda.</p>
+              }
+            </div>
+
+            @if (isAdmin) {
+              <div class="pt-3 border-t border-slate-800/80 space-y-2">
+                <span class="text-[10px] font-bold uppercase text-slate-400 block">+ Adicionar link de loja (Admin)</span>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <input
+                    type="text"
+                    [(ngModel)]="novaLojaPainel.nome"
+                    placeholder="Loja (ex: Panini)"
+                    class="px-2.5 py-1.5 rounded bg-[#0D1326] border border-slate-800 text-[11px] text-white focus:border-orange-500 focus:outline-none"
+                  />
+                  <div class="flex items-center rounded bg-[#0D1326] border border-slate-800 focus-within:border-orange-500 px-2">
+                    <span class="text-[11px] font-bold text-orange-400 mr-1">R$</span>
+                    <input
+                      type="text"
+                      [(ngModel)]="novaLojaPainel.precoEstimado"
+                      placeholder="68,00"
+                      class="w-full py-1.5 bg-transparent text-[11px] text-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+                <div class="flex gap-1.5">
+                  <select
+                    [(ngModel)]="novaLojaPainel.formato"
+                    class="px-2 py-1.5 rounded bg-[#0D1326] border border-slate-800 text-[11px] text-white focus:border-orange-500 focus:outline-none">
+                    <option value="Físico">Físico</option>
+                    <option value="Digital / E-book">Digital</option>
+                  </select>
+                  <input
+                    type="url"
+                    [(ngModel)]="novaLojaPainel.url"
+                    placeholder="https://link-da-loja.com.br/..."
+                    class="flex-1 px-2.5 py-1.5 rounded bg-[#0D1326] border border-slate-800 text-[11px] text-white focus:border-orange-500 focus:outline-none"
+                  />
+                  <button
+                    (click)="adicionarLojaNoItemSelecionado()"
+                    class="px-3 py-1.5 rounded bg-orange-500 hover:bg-orange-400 text-slate-950 font-extrabold text-[11px] transition">
+                    +
+                  </button>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Catálogo do Mesmo Autor -->
+        <div class="pb-6 border-b border-slate-800">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">
+            Catálogo de {{ itemSelecionado.autor }} ({{ catalogoDoMesmoAutor.length }})
+          </h4>
+          <div class="flex flex-wrap gap-3">
+            @for (itemAutor of catalogoDoMesmoAutor; track itemAutor.id) {
+              <div
+                (click)="abrirDetalhes(itemAutor)"
+                class="px-3.5 py-2.5 rounded-xl bg-[#060913] border border-slate-800 hover:border-orange-500 cursor-pointer flex items-center gap-3 transition">
+                <span class="text-xs font-extrabold text-orange-400">#{{ itemAutor.ordemCronologica }}</span>
+                <div>
+                  <p class="text-xs font-bold text-[#F8FAFC]">{{ itemAutor.titulo }}</p>
+                  <p class="text-[11px] text-slate-500">{{ itemAutor.midia }} • {{ itemAutor.marcoTemporal }}</p>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Comentários -->
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">
+            Comentários dos Leitores ({{ itemSelecionado.comentarios.length }})
+          </h4>
+
+          <div class="flex gap-2 mb-4">
+            <input
+              type="text"
+              [(ngModel)]="novoComentarioTexto"
+              (keyup.enter)="adicionarComentario()"
+              placeholder="Escreva sua opinião sobre este título ou ordem de leitura..."
+              class="flex-1 px-4 py-2 rounded-xl bg-[#060913] border border-slate-800 text-xs text-[#F8FAFC] placeholder-slate-500 focus:outline-none focus:border-orange-500"
+            />
+            <button
+              (click)="adicionarComentario()"
+              class="px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-400 text-slate-950 font-extrabold text-xs transition">
+              Comentar
+            </button>
+          </div>
+
+          <div class="space-y-2.5">
+            @for (com of itemSelecionado.comentarios; track $index) {
+              <div class="p-3.5 rounded-xl bg-[#060913] border border-slate-800/80">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="text-xs font-bold text-orange-400">{{ com.usuario }}</span>
+                  <span class="text-[11px] text-slate-500">{{ com.data }} • ★ {{ com.nota }}</span>
+                </div>
+                <p class="text-xs text-slate-300">{{ com.texto }}</p>
+              </div>
+            } @empty {
+              <p class="text-xs text-slate-500">Nenhum comentário ainda. Seja o primeiro a avaliar!</p>
+            }
+          </div>
+        </div>
+
+      </section>
+    }
+
+  </main>
+
+  <!-- Modal CRUD de Universos / Sagas (Exclusivo Admin) -->
+  @if (modalUniversoAberto && isAdmin) {
+    <div class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="bg-[#0D1326] border border-orange-500/40 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+        
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-widest text-orange-400">
+              {{ universoEditandoNome !== null ? 'Editar Universo' : 'Novo Universo' }}
+            </span>
+            <h2 class="text-lg font-extrabold text-[#F8FAFC]">
+              {{ universoEditandoNome !== null ? 'Gerenciar Universo / Saga' : 'Criar Novo Universo' }}
+            </h2>
+          </div>
+          <button (click)="modalUniversoAberto = false" class="text-slate-400 hover:text-white text-sm">✕</button>
+        </div>
+
+        <div class="text-xs space-y-2">
+          <label class="text-slate-400 block">Nome do Universo / Franquia *</label>
+          <input
+            type="text"
+            [(ngModel)]="nomeUniversoForm"
+            (keyup.enter)="salvarUniverso()"
+            placeholder="Ex: JoJo, Bleach, Ordem Paranormal..."
+            class="w-full px-3 py-2 rounded-lg bg-[#060913] border border-slate-800 text-white focus:border-orange-500 focus:outline-none"
+          />
+          @if (universoEditandoNome !== null) {
+            <p class="text-[11px] text-slate-500">
+              Ao renomear, todos os itens do catálogo vinculados a <strong class="text-slate-300">{{ universoEditandoNome }}</strong> serão atualizados automaticamente.
+            </p>
+          }
+        </div>
+
+        <div class="flex items-center justify-between pt-3 border-t border-slate-800">
+          @if (universoEditandoNome !== null) {
+            <button
+              type="button"
+              (click)="excluirUniverso(universoEditandoNome)"
+              class="px-3.5 py-2 rounded-lg bg-red-950/70 hover:bg-red-900 text-red-400 border border-red-800/60 text-xs font-bold transition">
+              Excluir Universo
+            </button>
+          } @else {
+            <div></div>
+          }
+
+          <div class="flex gap-2">
+            <button
+              type="button"
+              (click)="modalUniversoAberto = false"
+              class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">
+              Cancelar
+            </button>
+            <button
+              type="button"
+              (click)="salvarUniverso()"
+              class="px-5 py-2 rounded-lg bg-orange-500 hover:bg-orange-400 text-slate-950 text-xs font-extrabold transition">
+              {{ universoEditandoNome !== null ? 'Salvar Nome' : 'Criar Universo' }}
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  }
+
+  <!-- Modal CRUD de Catálogo (Exclusivo Admin) -->
+  @if (modalCadastroAberto && isAdmin) {
+    <div class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="bg-[#0D1326] border border-orange-500/40 rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl space-y-4">
+        
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-widest text-orange-400">
+              {{ itemEditandoId !== null ? 'Modo Administrador • Edição' : 'Modo Administrador • Novo Registro' }}
+            </span>
+            <h2 class="text-lg font-extrabold text-[#F8FAFC]">
+              {{ itemEditandoId !== null ? 'Editar Item do Catálogo' : 'Adicionar ao Catálogo' }}
+            </h2>
+          </div>
+          <button (click)="modalCadastroAberto = false" class="text-slate-400 hover:text-white text-sm">✕</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div class="sm:col-span-2">
+            <label class="text-slate-400 block mb-1">Título *</label>
+            <input type="text" [(ngModel)]="novoItem.titulo" placeholder="Ex: Steel Ball Run - Vol. 1"
+              class="w-full px-3 py-2 rounded-lg bg-[#060913] border border-slate-800 text-white focus:border-orange-500 focus:outline-none" />
+          </div>
+
+          <div class="sm:col-span-2">
+            <label class="text-slate-400 block mb-1">URL da Imagem da Capa (ou caminho local em public/)</label>
+            <input type="text" [(ngModel)]="novoItem.capaUrl" placeholder="Ex: https://... ou capas/sbr-vol1.jpg"
+              class="w-full px-3 py-2 rounded-lg bg-[#060913] border border-slate-800 text-white focus:border-orange-500 focus:outline-none" />
+          </div>
+
+          <div>
+            <label class="text-slate-400 block mb-1">Autor(a) *</label>
+            <input type="text" [(ngModel)]="novoItem.autor" placeholder="Ex: Hirohiko Araki"
+              class="w-full px-3 py-2 rounded-lg bg-[#060913] border border-slate-800 text-white focus:border-orange-500 focus:outline-none" />
+          </div>
+
+          <div>
+            <label class="text-slate-400 block mb-1">Universo / Saga *</label>
+            <input type="text" [(ngModel)]="novoItem.universo" list="lista-universos" placeholder="Ex: JoJo"
+              class="w-full px-3 py-2 rounded-lg bg-[#060913] border border-slate-800 text-white focus:border-orange-500 focus:outline-none" />
+            <datalist id="lista-universos">
+              @for (u of universos; track u) {
+                <option [value]="u"></option>
+              }
+            </datalist>
+          </div>
+
+          <div>
+            <label class="text-slate-400 block mb-1">Posição na Ordem (1, 2, 3...)</label>
+            <input type="number" [(ngModel)]="novoItem.ordemCronologica" min="1"
+              class="w-full px-3 py-2 rounded-lg bg-[#060913] border border-slate-800 text-white focus:border-orange-500 focus:outline-none" />
+          </div>
+
+          <div>
+            <label class="text-slate-400 block mb-1">Marco Temporal / Ano</label>
+            <input type="text" [(ngModel)]="novoItem.marcoTemporal" placeholder="Ex: Ano 1890"
+              class="w-full px-3 py-2 rounded-lg bg-[#060913] border border-slate-800 text-white focus:border-orange-500 focus:outline-none" />
+          </div>
+
+          <div>
+            <label class="text-slate-400 block mb-1">Tipo de Mídia</label>
+            <select [(ngModel)]="novoItem.midia"
+              class="w-full px-3 py-2 rounded-lg bg-[#060913] border border-slate-800 text-white focus:border-orange-500 focus:outline-none">
+              <option value="Mangá">Mangá</option>
+              <option value="Light Novel">Light Novel</option>
+              <option value="Livro">Livro</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="text-slate-400 block mb-1">Classificação na Timeline</label>
+            <select [(ngModel)]="novoItem.categoriaArco"
+              class="w-full px-3 py-2 rounded-lg bg-[#060913] border border-slate-800 text-white focus:border-orange-500 focus:outline-none">
+              <option value="História Principal">História Principal</option>
+              <option value="Spin-off">Spin-off</option>
+              <option value="Arco Dividido">Arco Dividido</option>
+              <option value="Prequel">Prequel</option>
+            </select>
+          </div>
+
+          <div class="sm:col-span-2">
+            <label class="text-slate-400 block mb-1">Sinopse Curta</label>
+            <textarea rows="2" [(ngModel)]="novoItem.sinopseCurta" placeholder="Resumo do arco ou contexto cronológico..."
+              class="w-full px-3 py-2 rounded-lg bg-[#060913] border border-slate-800 text-white focus:border-orange-500 focus:outline-none"></textarea>
+          </div>
+
+          <div class="sm:col-span-2 pt-2 border-t border-slate-800 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <label class="text-orange-400 font-bold uppercase text-[11px]">Lojas & Links de Compra</label>
+              <button
+                type="button"
+                (click)="adicionarCampoLojaModal()"
+                class="px-2.5 py-1 rounded bg-orange-500/15 text-orange-400 border border-orange-500/40 hover:bg-orange-500/25 font-bold text-[11px] transition">
+                + Adicionar outra loja
+              </button>
+            </div>
+
+            <div class="space-y-2 max-h-44 overflow-y-auto pr-1">
+              @for (loja of novoItem.lojas; track $index) {
+                <div class="p-2.5 rounded-xl bg-[#060913] border border-slate-800 space-y-2">
+                  <div class="flex items-center gap-2">
+                    <input
+                      type="text"
+                      [(ngModel)]="loja.nome"
+                      placeholder="Nome da loja (Ex: Amazon, Panini, Shopee)"
+                      class="flex-1 px-2.5 py-1.5 rounded bg-[#0D1326] border border-slate-800 text-white focus:border-orange-500 focus:outline-none"
+                    />
+                    <select
+                      [(ngModel)]="loja.formato"
+                      class="px-2 py-1.5 rounded bg-[#0D1326] border border-slate-800 text-white focus:border-orange-500 focus:outline-none">
+                      <option value="Físico">Físico</option>
+                      <option value="Digital / E-book">Digital</option>
+                    </select>
+                    <div class="flex items-center rounded bg-[#0D1326] border border-slate-800 focus-within:border-orange-500 px-2 w-28">
+                      <span class="text-xs font-bold text-orange-400 mr-1">R$</span>
+                      <input
+                        type="text"
+                        [(ngModel)]="loja.precoEstimado"
+                        placeholder="68,00"
+                        class="w-full py-1.5 bg-transparent text-white focus:outline-none"
+                      />
+                    </div>
+                    @if (novoItem.lojas.length > 1) {
+                      <button
+                        type="button"
+                        (click)="removerCampoLojaModal($index)"
+                        class="text-slate-500 hover:text-red-400 px-1.5 font-bold">
+                        ✕
+                      </button>
+                    }
+                  </div>
+                  <input
+                    type="url"
+                    [(ngModel)]="loja.url"
+                    placeholder="Cole aqui o link completo (https://...)"
+                    class="w-full px-2.5 py-1.5 rounded bg-[#0D1326] border border-slate-800 text-white focus:border-orange-500 focus:outline-none"
+                  />
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-3 border-t border-slate-800">
+          @if (itemEditandoId !== null) {
+            <button
+              type="button"
+              (click)="excluirItemEmEdicao()"
+              class="px-3.5 py-2 rounded-lg bg-red-950/70 hover:bg-red-900 text-red-400 border border-red-800/60 text-xs font-bold transition">
+              Excluir Item
+            </button>
+          } @else {
+            <div></div>
+          }
+
+          <div class="flex gap-2">
+            <button (click)="modalCadastroAberto = false"
+              class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">
+              Cancelar
+            </button>
+            <button (click)="salvarNoCatalogo()"
+              class="px-5 py-2 rounded-lg bg-orange-500 hover:bg-orange-400 text-slate-950 text-xs font-extrabold transition">
+              {{ itemEditandoId !== null ? 'Salvar Alterações' : 'Salvar no Catálogo' }}
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  }
+
+</div>

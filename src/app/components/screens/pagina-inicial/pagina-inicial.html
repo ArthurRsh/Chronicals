@@ -1,10 +1,9 @@
-<!-- Fundo azul-escuro quase preto (#060913) + Texto off-white (#F8FAFC) conforme documento IHC -->
 <div class="min-h-screen bg-[#060913] text-[#F8FAFC] flex flex-col">
 
-  <!-- Cabeçalho com Identidade Visual e Slogan Oficial -->
+  <!-- Cabeçalho Global -->
   <header class="border-b border-slate-800/80 bg-[#0A0F1E]/90 backdrop-blur-md sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-4">
-      <div class="flex items-center gap-3">
+      <a routerLink="/inicio" class="flex items-center gap-3 cursor-pointer">
         <div class="w-9 h-9 rounded-xl bg-orange-500 flex items-center justify-center font-black text-slate-950 shadow-lg shadow-orange-500/30">
           C
         </div>
@@ -12,249 +11,54 @@
           <span class="text-lg font-extrabold tracking-tight block leading-none text-[#F8FAFC]">Chronicals</span>
           <span class="text-[11px] text-orange-400 font-medium">A sua leitura, na ordem certa.</span>
         </div>
-      </div>
+      </a>
 
-      <nav class="hidden lg:flex items-center gap-6 text-sm font-medium text-slate-400">
-        <a class="text-orange-400 font-semibold border-b-2 border-orange-500 py-5 cursor-pointer">Linha do Tempo</a>
-        <a class="hover:text-[#F8FAFC] transition cursor-pointer">Autores</a>
-        <a class="hover:text-[#F8FAFC] transition cursor-pointer">Comunidade</a>
+      <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-400">
+        <a
+          routerLink="/inicio"
+          routerLinkActive="text-orange-400 font-semibold border-b-2 border-orange-500"
+          class="hover:text-[#F8FAFC] py-5 transition cursor-pointer">
+          Início
+        </a>
+        <a
+          routerLink="/catalogo"
+          routerLinkActive="text-orange-400 font-semibold border-b-2 border-orange-500"
+          class="hover:text-[#F8FAFC] py-5 transition cursor-pointer">
+          Catálogo
+        </a>
+        <a
+          routerLink="/autores"
+          routerLinkActive="text-orange-400 font-semibold border-b-2 border-orange-500"
+          class="hover:text-[#F8FAFC] py-5 transition cursor-pointer">
+          Autores
+        </a>
+        <a
+          routerLink="/cronologia"
+          routerLinkActive="text-orange-400 font-semibold border-b-2 border-orange-500"
+          class="hover:text-[#F8FAFC] py-5 transition cursor-pointer">
+          Cronologia
+        </a>
       </nav>
 
-      <div class="flex items-center gap-3">
-        <input
-          type="text"
-          [(ngModel)]="termoBusca"
-          placeholder="Buscar obra ou autor..."
-          class="hidden sm:block w-60 px-3.5 py-1.5 rounded-lg bg-[#060913] border border-slate-800 text-xs text-[#F8FAFC] placeholder-slate-500 focus:outline-none focus:border-orange-500 transition"
-        />
-        <button class="px-4 py-2 rounded-lg bg-orange-500 hover:bg-orange-400 text-slate-950 text-xs font-extrabold transition shadow-md shadow-orange-500/20">
-          + Cadastrar Obra
-        </button>
-      </div>
+      <a
+        routerLink="/catalogo"
+        class="px-4 py-2 rounded-lg bg-orange-500 hover:bg-orange-400 text-slate-950 text-xs font-extrabold transition shadow-md shadow-orange-500/20">
+        Ir para o Catálogo
+      </a>
     </div>
   </header>
 
-  <main class="max-w-7xl w-full mx-auto px-6 py-8 flex-1">
-
-    <!-- Título da Seção e Filtros de Arco -->
-    <section class="mb-8">
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
-        <div>
-          <span class="text-[11px] font-bold uppercase tracking-widest text-orange-400">Cronologia Oficial & Spin-offs</span>
-          <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight mt-0.5">
-            Universo <span class="text-orange-500">{{ universoAtivo }}</span>
-          </h1>
-        </div>
-
-        <!-- Filtro por Tipo de Arco -->
-        <div class="flex flex-wrap gap-1.5">
-          @for (tipo of tiposArco; track tipo) {
-            <button
-              (click)="filtroArco = tipo"
-              [class]="filtroArco === tipo
-                ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-orange-500/15 text-orange-400 border border-orange-500/50'
-                : 'px-3 py-1.5 rounded-lg text-xs font-medium bg-[#0D1326] text-slate-400 border border-slate-800 hover:text-slate-200 transition'">
-              {{ tipo }}
-            </button>
-          }
-        </div>
-      </div>
-
-      <!-- Abas de Universos -->
-      <div class="flex gap-2 overflow-x-auto pb-2 border-b border-slate-800/80">
-        @for (uni of universos; track uni) {
-          <button
-            (click)="selecionarUniverso(uni)"
-            [class]="universoAtivo === uni
-              ? 'px-4 py-2 rounded-t-lg text-xs font-extrabold bg-orange-500 text-slate-950'
-              : 'px-4 py-2 rounded-t-lg text-xs font-medium bg-[#0D1326] text-slate-400 hover:bg-slate-800 hover:text-[#F8FAFC] transition'">
-            {{ uni }}
-          </button>
-        }
-      </div>
-    </section>
-
-    <!-- Carrossel Horizontal da Linha do Tempo (Metáfora de Estante) -->
-    <section class="relative mb-10">
-      <div class="hidden sm:block absolute top-11 left-0 right-0 h-0.5 bg-gradient-to-r from-orange-500 via-slate-800 to-transparent z-0"></div>
-
-      <div class="flex gap-6 overflow-x-auto pb-6 pt-2 snap-x">
-        @for (obra of timelineFiltrada; track obra.id) {
-          <article
-            (click)="abrirDetalhes(obra)"
-            class="snap-start shrink-0 w-72 group cursor-pointer relative z-10">
-
-            <!-- Marcador Cronológico -->
-            <div class="flex items-center justify-between mb-3 pr-2">
-              <div class="flex items-center gap-2.5">
-                <span class="w-7 h-7 rounded-full bg-[#060913] border-2 border-orange-500 flex items-center justify-center text-xs font-extrabold text-orange-400 group-hover:bg-orange-500 group-hover:text-slate-950 transition">
-                  {{ obra.ordemCronologica }}º
-                </span>
-                <span class="text-xs font-mono font-semibold text-slate-300 bg-[#0D1326] px-2.5 py-0.5 rounded border border-slate-800">
-                  {{ obra.marcoTemporal }}
-                </span>
-              </div>
-
-              <span class="text-xs font-bold text-orange-400">
-                ★ {{ obra.notaComunidade }}
-              </span>
-            </div>
-
-            <!-- Card da Obra -->
-            <div
-              [class]="obraSelecionada?.id === obra.id ? 'ring-2 ring-orange-500 border-orange-500' : 'border-slate-800/90'"
-              class="rounded-2xl bg-[#0D1326] border overflow-hidden group-hover:-translate-y-1 transition-all duration-200 shadow-xl flex flex-col h-[340px]">
-
-              <!-- Capa Visual -->
-              <div class="h-36 p-4 flex flex-col justify-between bg-gradient-to-br {{ obra.corCapa }}">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-black/50 text-white backdrop-blur-sm">
-                    {{ obra.midia }}
-                  </span>
-                  <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-orange-500/90 text-slate-950">
-                    {{ obra.categoriaArco }}
-                  </span>
-                </div>
-
-                <h2 class="text-base font-bold leading-snug text-white drop-shadow">
-                  {{ obra.titulo }}
-                </h2>
-              </div>
-
-              <!-- Corpo do Card: Sinopse, Estrelas Interativas e Botão Onde Comprar -->
-              <div class="p-4 flex-1 flex flex-col justify-between">
-                <div>
-                  <p class="text-[11px] text-slate-400 mb-1">Por <strong class="text-slate-200">{{ obra.autor }}</strong></p>
-                  <p class="text-xs text-slate-400 line-clamp-2">{{ obra.sinopseCurta }}</p>
-                </div>
-
-                <div class="space-y-3 pt-2 border-t border-slate-800/80">
-                  <!-- Avaliação Interativa (1 a 5 estrelas) -->
-                  <div class="flex items-center justify-between">
-                    <span class="text-[11px] text-slate-400">Sua nota:</span>
-                    <div class="flex items-center gap-1">
-                      @for (estrela of [1, 2, 3, 4, 5]; track estrela) {
-                        <button
-                          (click)="avaliarObra(obra, estrela, $event)"
-                          [class]="estrela <= obra.minhaNota ? 'text-orange-400 scale-110' : 'text-slate-600 hover:text-orange-300'"
-                          class="text-base leading-none transition-transform duration-150">
-                          ★
-                        </button>
-                      }
-                    </div>
-                  </div>
-
-                  <!-- Botão de Destaque em Laranja Vibrante: Onde Comprar -->
-                  <button
-                    (click)="abrirOndeComprar(obra, $event)"
-                    class="w-full py-2 rounded-xl bg-orange-500 hover:bg-orange-400 active:scale-[0.99] text-slate-950 font-extrabold text-xs uppercase tracking-wide transition shadow-md shadow-orange-500/20">
-                    Onde Comprar
-                  </button>
-                </div>
-              </div>
-            </div>
-          </article>
-        }
-      </div>
-    </section>
-
-    <!-- Painel Inferior: Onde Comprar + Portfólio do Autor + Comentários -->
-    @if (obraSelecionada) {
-      <section class="p-6 rounded-2xl bg-[#0D1326] border border-orange-500/40 shadow-2xl space-y-6">
-        
-        <!-- Cabeçalho da Obra + Links de Compra -->
-        <div class="flex flex-col lg:flex-row justify-between gap-6 pb-6 border-b border-slate-800">
-          <div class="max-w-2xl">
-            <span class="text-xs text-orange-400 font-bold uppercase">
-              {{ obraSelecionada.ordemCronologica }}º na Ordem • {{ obraSelecionada.marcoTemporal }} • {{ obraSelecionada.categoriaArco }}
-            </span>
-            <h3 class="text-2xl font-extrabold text-[#F8FAFC] mt-1">{{ obraSelecionada.titulo }}</h3>
-            <p class="text-sm text-slate-300 mt-2">{{ obraSelecionada.sinopseCurta }}</p>
-          </div>
-
-          <!-- Box de Marketplaces / Onde Comprar -->
-          <div class="bg-[#060913] p-4 rounded-xl border border-slate-800 min-w-[280px]">
-            <div class="flex items-center justify-between mb-3">
-              <span class="text-xs font-extrabold uppercase tracking-wider text-orange-400">Onde Comprar</span>
-              <button (click)="obraSelecionada = null" class="text-xs text-slate-400 hover:text-white">✕ Fechar</button>
-            </div>
-            <div class="space-y-2">
-              @for (loja of obraSelecionada.lojas; track loja.nome) {
-                <a
-                  [href]="loja.url"
-                  target="_blank"
-                  class="flex items-center justify-between p-2.5 rounded-lg bg-[#0D1326] hover:border-orange-500 border border-slate-800 transition">
-                  <div>
-                    <p class="text-xs font-bold text-[#F8FAFC]">{{ loja.nome }}</p>
-                    <p class="text-[10px] text-slate-400">{{ loja.formato }}</p>
-                  </div>
-                  <span class="px-2.5 py-1 rounded bg-orange-500 text-slate-950 font-extrabold text-xs">
-                    {{ loja.precoEstimado }}
-                  </span>
-                </a>
-              }
-            </div>
-          </div>
-        </div>
-
-        <!-- Carrossel / Portfólio do Mesmo Autor -->
-        <div class="pb-6 border-b border-slate-800">
-          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">
-            Acervo de {{ obraSelecionada.autor }} ({{ obrasDoMesmoAutor.length }} obras)
-          </h4>
-          <div class="flex flex-wrap gap-3">
-            @for (obraAutor of obrasDoMesmoAutor; track obraAutor.id) {
-              <div
-                (click)="abrirDetalhes(obraAutor)"
-                class="px-3.5 py-2.5 rounded-xl bg-[#060913] border border-slate-800 hover:border-orange-500 cursor-pointer flex items-center gap-3 transition">
-                <span class="text-xs font-extrabold text-orange-400">#{{ obraAutor.ordemCronologica }}</span>
-                <div>
-                  <p class="text-xs font-bold text-[#F8FAFC]">{{ obraAutor.titulo }}</p>
-                  <p class="text-[11px] text-slate-500">{{ obraAutor.midia }} • {{ obraAutor.marcoTemporal }}</p>
-                </div>
-              </div>
-            }
-          </div>
-        </div>
-
-        <!-- Sistema de Comentários da Comunidade -->
-        <div>
-          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">
-            Comentários dos Leitores ({{ obraSelecionada.comentarios.length }})
-          </h4>
-
-          <div class="flex gap-2 mb-4">
-            <input
-              type="text"
-              [(ngModel)]="novoComentarioTexto"
-              (keyup.enter)="adicionarComentario()"
-              placeholder="Escreva sua opinião sobre esta obra ou ordem de leitura..."
-              class="flex-1 px-4 py-2 rounded-xl bg-[#060913] border border-slate-800 text-xs text-[#F8FAFC] placeholder-slate-500 focus:outline-none focus:border-orange-500"
-            />
-            <button
-              (click)="adicionarComentario()"
-              class="px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-400 text-slate-950 font-extrabold text-xs transition">
-              Comentar
-            </button>
-          </div>
-
-          <div class="space-y-2.5">
-            @for (com of obraSelecionada.comentarios; track $index) {
-              <div class="p-3.5 rounded-xl bg-[#060913] border border-slate-800/80">
-                <div class="flex items-center justify-between mb-1">
-                  <span class="text-xs font-bold text-orange-400">{{ com.usuario }}</span>
-                  <span class="text-[11px] text-slate-500">{{ com.data }} • ★ {{ com.nota }}</span>
-                </div>
-                <p class="text-xs text-slate-300">{{ com.texto }}</p>
-              </div>
-            } @empty {
-              <p class="text-xs text-slate-500">Nenhum comentário ainda. Seja o primeiro a avaliar!</p>
-            }
-          </div>
-        </div>
-
-      </section>
-    }
-
+  <main class="max-w-7xl w-full mx-auto px-6 py-16 flex-1 flex flex-col items-center justify-center text-center">
+    <span class="text-[11px] font-bold uppercase tracking-widest text-orange-400 mb-2">Em Construção</span>
+    <h1 class="text-3xl font-extrabold tracking-tight mb-3">Página Inicial do <span class="text-orange-500">Chronicals</span></h1>
+    <p class="text-sm text-slate-400 max-w-md mb-6">
+      O catálogo completo, os universos e a sua lista de leitura foram movidos para a aba Catálogo.
+    </p>
+    <a
+      routerLink="/catalogo"
+      class="px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-400 text-slate-950 text-xs font-extrabold transition">
+      Abrir Catálogo
+    </a>
   </main>
+
 </div>
