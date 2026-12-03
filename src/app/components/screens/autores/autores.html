@@ -1,6 +1,340 @@
-<div class="flex min-h-screen">
-  <aside class="bg-zinc-900 w-64 p-4">
-    <app-menu></app-menu>
-  </aside>
-  <router-outlet></router-outlet>
+<div class="min-h-screen bg-[#060913] text-[#F8FAFC] flex flex-col">
+  <app-menu></app-menu>
+
+  <main class="max-w-7xl w-full mx-auto px-6 py-8 flex-1 space-y-8">
+    <section
+      class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-800 pb-6"
+    >
+      <div>
+        <span class="text-[11px] font-bold uppercase tracking-widest text-orange-400"
+          >Criadores & Mangakás</span
+        >
+        <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight mt-0.5">
+          Autores do <span class="text-orange-500">Chronicals</span>
+        </h1>
+        <p class="text-xs text-slate-400 mt-1">
+          Explore todas as obras de cada autor organizadas por universo e ordem cronológica.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap gap-1.5">
+        @for (uni of universosDisponiveis; track uni) {
+          <button
+            (click)="filtroUniverso = uni"
+            [class]="
+              filtroUniverso === uni
+                ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-orange-500 text-slate-950'
+                : 'px-3 py-1.5 rounded-lg text-xs font-medium bg-[#0D1326] text-slate-400 border border-slate-800 hover:text-white transition'
+            "
+          >
+            {{ uni }}
+          </button>
+        }
+      </div>
+    </section>
+
+    @if (autoresAgrupados.length > 0) {
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <!-- Lista de Autores -->
+        <aside class="lg:col-span-4 space-y-2.5">
+          <div class="flex items-center justify-between px-1 mb-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">
+              Autores Cadastrados ({{ autoresAgrupados.length }})
+            </span>
+          </div>
+
+          @for (autor of autoresAgrupados; track autor.nome) {
+            <div
+              (click)="selecionarAutor(autor.nome)"
+              [class]="
+                autorAtivo?.nome === autor.nome
+                  ? 'p-3.5 rounded-2xl bg-[#0D1326] border-2 border-orange-500 shadow-lg shadow-orange-500/10 cursor-pointer flex items-center gap-3.5 transition'
+                  : 'p-3.5 rounded-2xl bg-[#0D1326]/70 border border-slate-800 hover:border-slate-700 cursor-pointer flex items-center gap-3.5 transition'
+              "
+            >
+              <div
+                class="w-12 h-12 rounded-xl overflow-hidden shrink-0 bg-gradient-to-br from-orange-600 to-slate-900 flex items-center justify-center font-black text-sm text-white border border-slate-700"
+              >
+                @if (autor.perfil.fotoUrl) {
+                  <img
+                    [src]="autor.perfil.fotoUrl"
+                    [alt]="autor.nome"
+                    (error)="tratarErroImagem($event)"
+                    class="w-full h-full object-cover"
+                  />
+                } @else {
+                  <span>{{ obterIniciais(autor.nome) }}</span>
+                }
+              </div>
+
+              <div class="flex-1 min-w-0">
+                <h2 class="text-sm font-extrabold text-[#F8FAFC] truncate">{{ autor.nome }}</h2>
+                <p class="text-[11px] text-slate-400 truncate">
+                  {{ autor.obras.length }} {{ autor.obras.length === 1 ? 'obra' : 'obras' }} •
+                  {{ autor.universos.join(', ') }}
+                </p>
+              </div>
+
+              <span class="text-xs font-bold text-orange-400 shrink-0">
+                ★ {{ autor.mediaNotas }}
+              </span>
+            </div>
+          }
+        </aside>
+
+        <!-- Detalhes e Bibliografia -->
+        @if (autorAtivo; as autor) {
+          <section class="lg:col-span-8 space-y-6">
+            <div
+              class="p-6 rounded-2xl bg-[#0D1326] border border-slate-800 shadow-xl flex flex-col sm:flex-row gap-6 items-start"
+            >
+              <div
+                class="w-24 h-24 rounded-2xl overflow-hidden shrink-0 bg-gradient-to-br from-orange-600 to-slate-900 flex items-center justify-center font-black text-2xl text-white border border-orange-500/40 shadow-lg"
+              >
+                @if (autor.perfil.fotoUrl) {
+                  <img
+                    [src]="autor.perfil.fotoUrl"
+                    [alt]="autor.nome"
+                    (error)="tratarErroImagem($event)"
+                    class="w-full h-full object-cover"
+                  />
+                } @else {
+                  <span>{{ obterIniciais(autor.nome) }}</span>
+                }
+              </div>
+
+              <div class="flex-1 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="text-[10px] font-bold uppercase tracking-widest text-orange-400">
+                        {{ autor.midias.join(' • ') }}
+                      </span>
+                      @if (autor.perfil.nacionalidade) {
+                        <span class="text-[11px] text-slate-400"
+                          >• {{ autor.perfil.nacionalidade }}</span
+                        >
+                      }
+                    </div>
+                    <h2 class="text-2xl font-extrabold text-[#F8FAFC]">{{ autor.nome }}</h2>
+                  </div>
+
+                  @if (isAdmin) {
+                    <button
+                      (click)="abrirModalEditarAutor(autor)"
+                      class="px-3.5 py-1.5 rounded-lg bg-orange-500/15 text-orange-400 border border-orange-500/40 hover:bg-orange-500 hover:text-slate-950 text-xs font-bold transition"
+                    >
+                      Editar Perfil do Autor (Admin)
+                    </button>
+                  }
+                </div>
+
+                <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                  {{
+                    autor.perfil.biografia ||
+                      'Autor(a) com obras catalogadas no Chronicals. Clique em qualquer título abaixo para ver a ordem cronológica e onde comprar.'
+                  }}
+                </p>
+
+                <div class="flex flex-wrap items-center gap-3 pt-1">
+                  <span
+                    class="px-2.5 py-1 rounded-lg bg-[#060913] border border-slate-800 text-[11px] font-semibold text-slate-300"
+                  >
+                    📚 {{ autor.obras.length }}
+                    {{ autor.obras.length === 1 ? 'título catalogado' : 'títulos catalogados' }}
+                  </span>
+                  <span
+                    class="px-2.5 py-1 rounded-lg bg-[#060913] border border-slate-800 text-[11px] font-semibold text-orange-400"
+                  >
+                    ★ Média {{ autor.mediaNotas }}
+                  </span>
+                  @if (autor.perfil.siteOficial) {
+                    <a
+                      [href]="autor.perfil.siteOficial"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="px-2.5 py-1 rounded-lg bg-[#060913] border border-slate-800 hover:border-orange-500 text-[11px] font-bold text-orange-400 transition"
+                    >
+                      Site / Perfil Oficial ↗
+                    </a>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <div class="space-y-3">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">
+                Obras de {{ autor.nome }} no Catálogo
+              </h3>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                @for (obra of autor.obras; track obra.id) {
+                  <article
+                    (click)="abrirObraNoCatalogo(obra)"
+                    class="rounded-2xl bg-[#0D1326] border border-slate-800 hover:border-orange-500/70 p-4 flex gap-4 cursor-pointer transition shadow-lg group"
+                  >
+                    <div
+                      class="w-20 h-32 rounded-xl overflow-hidden shrink-0 bg-gradient-to-br {{
+                        obra.corCapa
+                      }} relative"
+                    >
+                      @if (obra.capaUrl) {
+                        <img
+                          [src]="obra.capaUrl"
+                          [alt]="obra.titulo"
+                          (error)="tratarErroImagem($event)"
+                          class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
+                      }
+                      <span
+                        class="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/80 text-[10px] font-extrabold text-orange-400"
+                      >
+                        {{ obra.ordemCronologica }}º
+                      </span>
+                    </div>
+
+                    <div class="flex-1 flex flex-col justify-between min-w-0">
+                      <div>
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="text-[10px] font-bold uppercase text-orange-400 truncate">
+                            {{ obra.universo }} • {{ obra.midia }}
+                          </span>
+                          <span class="text-[11px] font-bold text-orange-400 shrink-0"
+                            >★ {{ obra.notaComunidade }}</span
+                          >
+                        </div>
+
+                        <h4
+                          class="text-sm font-extrabold text-[#F8FAFC] group-hover:text-orange-400 truncate mt-0.5 transition"
+                        >
+                          {{ obra.titulo }}
+                        </h4>
+                        <p class="text-[11px] text-slate-400 line-clamp-2 mt-1">
+                          {{ obra.sinopseCurta }}
+                        </p>
+                      </div>
+
+                      <div class="pt-2 border-t border-slate-800/80 grid grid-cols-3 gap-1">
+                        @for (st of statusLeituraOpcoes; track st) {
+                          <button
+                            type="button"
+                            (click)="marcarStatusLeitura(obra.id, st, $event)"
+                            [class]="
+                              obterRegistroLeitura(obra.id)?.status === st
+                                ? 'py-1 px-1 rounded text-[10px] font-extrabold bg-orange-500/20 text-orange-400 border border-orange-500'
+                                : 'py-1 px-1 rounded text-[10px] font-medium bg-[#060913] text-slate-400 border border-slate-800 hover:text-white transition'
+                            "
+                          >
+                            {{ st }}
+                          </button>
+                        }
+                      </div>
+                    </div>
+                  </article>
+                }
+              </div>
+            </div>
+          </section>
+        }
+      </div>
+    } @else {
+      <div class="py-16 text-center border border-dashed border-slate-800 rounded-2xl space-y-3">
+        <p class="text-sm text-slate-400">
+          Nenhum autor encontrado. Os autores aparecem aqui automaticamente conforme as obras são
+          cadastradas no Catálogo.
+        </p>
+        <a
+          routerLink="/catalogo"
+          class="inline-block px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-400 text-slate-950 text-xs font-extrabold transition"
+        >
+          Ir para o Catálogo
+        </a>
+      </div>
+    }
+  </main>
+
+  <!-- Modal Editar Perfil do Autor (Admin) -->
+  @if (modalEditarAutorAberto && isAdmin) {
+    <div
+      class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+    >
+      <div
+        class="bg-[#0D1326] border border-orange-500/40 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4"
+      >
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-widest text-orange-400"
+              >Modo Administrador</span
+            >
+            <h2 class="text-lg font-extrabold text-[#F8FAFC]">
+              Perfil de {{ formPerfilAutor.nome }}
+            </h2>
+          </div>
+          <button
+            (click)="modalEditarAutorAberto = false"
+            class="text-slate-400 hover:text-white text-sm"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div class="space-y-3 text-xs">
+          <div>
+            <label class="text-slate-400 block mb-1">Nacionalidade / Origem</label>
+            <input
+              type="text"
+              [(ngModel)]="formPerfilAutor.nacionalidade"
+              placeholder="Ex: Japão, Brasil, EUA..."
+              class="w-full px-3 py-2 rounded-lg bg-[#060913] border border-slate-800 text-white focus:border-orange-500 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label class="text-slate-400 block mb-1">URL da Foto do Autor</label>
+            <input
+              type="text"
+              [(ngModel)]="formPerfilAutor.fotoUrl"
+              placeholder="https://..."
+              class="w-full px-3 py-2 rounded-lg bg-[#060913] border border-slate-800 text-white focus:border-orange-500 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label class="text-slate-400 block mb-1">Site ou Rede Oficial (opcional)</label>
+            <input
+              type="url"
+              [(ngModel)]="formPerfilAutor.siteOficial"
+              placeholder="https://..."
+              class="w-full px-3 py-2 rounded-lg bg-[#060913] border border-slate-800 text-white focus:border-orange-500 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label class="text-slate-400 block mb-1">Biografia Curta</label>
+            <textarea
+              rows="3"
+              [(ngModel)]="formPerfilAutor.biografia"
+              placeholder="Resumo sobre a carreira e estilo do autor..."
+              class="w-full px-3 py-2 rounded-lg bg-[#060913] border border-slate-800 text-white focus:border-orange-500 focus:outline-none"
+            ></textarea>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-800">
+          <button
+            (click)="modalEditarAutorAberto = false"
+            class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300"
+          >
+            Cancelar
+          </button>
+          <button
+            (click)="salvarPerfilAutor()"
+            class="px-5 py-2 rounded-lg bg-orange-500 hover:bg-orange-400 text-slate-950 text-xs font-extrabold transition"
+          >
+            Salvar Perfil
+          </button>
+        </div>
+      </div>
+    </div>
+  }
 </div>

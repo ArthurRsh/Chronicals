@@ -1,33 +1,35 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import {
   CatalogoService,
   ItemCatalogo,
   LojaParceira,
   RegistroLeituraUsuario,
-  StatusLeitura
+  StatusLeitura,
 } from '../../../services/catalogo';
+import { Menu } from '../../shared/menu/menu';
 
 @Component({
   selector: 'app-catalogo',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, RouterLinkActive],
+  imports: [CommonModule, FormsModule, Menu],
   templateUrl: './catalogo.html',
-  styleUrl: './catalogo.css'
+  styleUrl: './catalogo.css',
 })
 export class Catalogo implements OnInit {
   subAbaCatalogo: 'explorar' | 'minha-lista' = 'explorar';
   filtroStatusLista: 'Todos' | StatusLeitura = 'Todos';
 
-  termoBusca: string = '';
   universoAtivo: string = '';
   filtroArco: string = 'Todos';
   itemSelecionado: ItemCatalogo | null = null;
   novoComentarioTexto: string = '';
 
-  // Controle do Modal de Universos (Exclusivo Admin)
+  erroModalCadastro: string = '';
+  erroModalUniverso: string = '';
+
   modalUniversoAberto: boolean = false;
   universoEditandoNome: string | null = null;
   nomeUniversoForm: string = '';
@@ -36,10 +38,9 @@ export class Catalogo implements OnInit {
     nome: '',
     formato: 'Físico',
     precoEstimado: '',
-    url: ''
+    url: '',
   };
 
-  // Controle do Modal de Catálogo (Exclusivo Admin)
   modalCadastroAberto: boolean = false;
   itemEditandoId: number | null = null;
 
@@ -50,63 +51,67 @@ export class Catalogo implements OnInit {
     ordemCronologica: 1,
     marcoTemporal: '',
     midia: 'Mangá' as 'Mangá' | 'Light Novel' | 'Livro',
-    categoriaArco: 'História Principal' as 'História Principal' | 'Spin-off' | 'Arco Dividido' | 'Prequel',
+    categoriaArco: 'História Principal' as
+      'História Principal' | 'Spin-off' | 'Arco Dividido' | 'Prequel',
     sinopseCurta: '',
     capaUrl: '',
     corCapa: 'from-orange-700 to-slate-950',
     lojas: [
-      { nome: '', formato: 'Físico' as 'Físico' | 'Digital / E-book', precoEstimado: '', url: '' }
-    ]
+      { nome: '', formato: 'Físico' as 'Físico' | 'Digital / E-book', precoEstimado: '', url: '' },
+    ],
   };
 
   tiposArco: string[] = ['Todos', 'História Principal', 'Spin-off', 'Arco Dividido', 'Prequel'];
   statusLeituraOpcoes: StatusLeitura[] = ['Quero Ler', 'Lendo', 'Concluído'];
   catalogo: ItemCatalogo[] = [];
 
-  constructor(public catalogoService: CatalogoService) {}
+  constructor(
+    public catalogoService: CatalogoService,
+    private route: ActivatedRoute,
+  ) {}
 
   ngOnInit(): void {
     this.catalogo = this.catalogoService.listarCatalogo();
     if (this.universos.length > 0) {
       this.universoAtivo = this.universos[0];
     }
+
+    this.route.queryParams.subscribe((params) => {
+      if (params['universo']) {
+        this.universoAtivo = params['universo'];
+      }
+      if (params['obraId']) {
+        const encontrada = this.catalogo.find((i) => i.id === Number(params['obraId']));
+        if (encontrada) {
+          this.itemSelecionado = encontrada;
+        }
+      }
+    });
   }
 
   get isAdmin(): boolean {
     return this.catalogoService.isAdmin;
   }
 
-  alternarModoAdmin(): void {
-    this.catalogoService.isAdmin = !this.catalogoService.isAdmin;
-    if (!this.catalogoService.isAdmin) {
-      this.modalCadastroAberto = false;
-      this.modalUniversoAberto = false;
-      this.itemEditandoId = null;
-      this.universoEditandoNome = null;
-    }
-  }
-
   get universos(): string[] {
     return this.catalogoService.listarUniversos();
   }
 
-  // ================= LISTA PESSOAL DO LEITOR =================
-
   get minhaListaCompleta(): Array<{ item: ItemCatalogo; registro: RegistroLeituraUsuario }> {
     const registros = this.catalogoService.listarMinhaLista();
     return registros
-      .map(reg => {
-        const item = this.catalogo.find(i => i.id === reg.itemId);
+      .map((reg) => {
+        const item = this.catalogo.find((i) => i.id === reg.itemId);
         return item ? { item, registro: reg } : null;
       })
-      .filter((entry): entry is { item: ItemCatalogo; registro: RegistroLeituraUsuario } => entry !== null)
-      .filter(entry => {
-        const bateStatus = this.filtroStatusLista === 'Todos' || entry.registro.status === this.filtroStatusLista;
-        const bateBusca =
-          entry.item.titulo.toLowerCase().includes(this.termoBusca.toLowerCase()) ||
-          entry.item.universo.toLowerCase().includes(this.termoBusca.toLowerCase());
-        return bateStatus && bateBusca;
-      });
+      .filter(
+        (entry): entry is { item: ItemCatalogo; registro: RegistroLeituraUsuario } =>
+          entry !== null,
+      )
+      .filter(
+        (entry) =>
+          this.filtroStatusLista === 'Todos' || entry.registro.status === this.filtroStatusLista,
+      );
   }
 
   get totalNaMinhaLista(): number {
@@ -114,7 +119,7 @@ export class Catalogo implements OnInit {
   }
 
   contarPorStatus(status: StatusLeitura): number {
-    return this.catalogoService.listarMinhaLista().filter(r => r.status === status).length;
+    return this.catalogoService.listarMinhaLista().filter((r) => r.status === status).length;
   }
 
   obterRegistroLeitura(itemId: number): RegistroLeituraUsuario | undefined {
@@ -141,10 +146,9 @@ export class Catalogo implements OnInit {
     this.catalogoService.removerDaMinhaLista(itemId);
   }
 
-  // ================= AÇÕES DO CRUD DE UNIVERSOS (ADMIN) =================
-
   abrirModalNovoUniverso(): void {
     if (!this.isAdmin) return;
+    this.erroModalUniverso = '';
     this.universoEditandoNome = null;
     this.nomeUniversoForm = '';
     this.modalUniversoAberto = true;
@@ -153,27 +157,40 @@ export class Catalogo implements OnInit {
   abrirModalEditarUniverso(nome: string, event: Event): void {
     event.stopPropagation();
     if (!this.isAdmin) return;
+    this.erroModalUniverso = '';
     this.universoEditandoNome = nome;
     this.nomeUniversoForm = nome;
     this.modalUniversoAberto = true;
   }
 
   salvarUniverso(): void {
-    if (!this.isAdmin || !this.nomeUniversoForm.trim()) return;
-
-    if (this.universoEditandoNome !== null) {
-      const novoNome = this.catalogoService.editarUniverso(this.universoEditandoNome, this.nomeUniversoForm);
-      if (this.universoAtivo === this.universoEditandoNome) {
-        this.universoAtivo = novoNome;
-      }
-    } else {
-      const criado = this.catalogoService.adicionarUniverso(this.nomeUniversoForm);
-      this.universoAtivo = criado;
+    if (!this.isAdmin) return;
+    if (!this.nomeUniversoForm.trim()) {
+      this.erroModalUniverso = 'Informe o nome do universo.';
+      return;
     }
 
-    this.modalUniversoAberto = false;
-    this.universoEditandoNome = null;
-    this.nomeUniversoForm = '';
+    try {
+      this.erroModalUniverso = '';
+      if (this.universoEditandoNome !== null) {
+        const novoNome = this.catalogoService.editarUniverso(
+          this.universoEditandoNome,
+          this.nomeUniversoForm,
+        );
+        if (this.universoAtivo === this.universoEditandoNome) {
+          this.universoAtivo = novoNome;
+        }
+      } else {
+        const criado = this.catalogoService.adicionarUniverso(this.nomeUniversoForm, true);
+        this.universoAtivo = criado;
+      }
+
+      this.modalUniversoAberto = false;
+      this.universoEditandoNome = null;
+      this.nomeUniversoForm = '';
+    } catch (erro: any) {
+      this.erroModalUniverso = erro?.message || 'Não foi possível salvar o universo.';
+    }
   }
 
   excluirUniverso(nome: string, event?: Event): void {
@@ -195,25 +212,20 @@ export class Catalogo implements OnInit {
     this.universoEditandoNome = null;
   }
 
-  // ================= FILTROS E CATÁLOGO =================
-
   get timelineFiltrada(): ItemCatalogo[] {
     if (!this.universoAtivo) return [];
     return this.catalogo
-      .filter(item => {
+      .filter((item) => {
         const bateUniverso = item.universo === this.universoAtivo;
         const bateArco = this.filtroArco === 'Todos' || item.categoriaArco === this.filtroArco;
-        const bateBusca =
-          item.titulo.toLowerCase().includes(this.termoBusca.toLowerCase()) ||
-          item.autor.toLowerCase().includes(this.termoBusca.toLowerCase());
-        return bateUniverso && bateArco && bateBusca;
+        return bateUniverso && bateArco;
       })
       .sort((a, b) => a.ordemCronologica - b.ordemCronologica);
   }
 
   get catalogoDoMesmoAutor(): ItemCatalogo[] {
     if (!this.itemSelecionado) return [];
-    return this.catalogo.filter(item => item.autor === this.itemSelecionado!.autor);
+    return this.catalogo.filter((item) => item.autor === this.itemSelecionado!.autor);
   }
 
   selecionarUniverso(universo: string): void {
@@ -250,7 +262,7 @@ export class Catalogo implements OnInit {
     if (!isNaN(numerico)) {
       return numerico.toLocaleString('pt-BR', {
         style: 'currency',
-        currency: 'BRL'
+        currency: 'BRL',
       });
     }
 
@@ -258,13 +270,19 @@ export class Catalogo implements OnInit {
   }
 
   adicionarLojaNoItemSelecionado(): void {
-    if (!this.isAdmin || !this.itemSelecionado || !this.novaLojaPainel.nome.trim() || !this.novaLojaPainel.url.trim()) return;
+    if (
+      !this.isAdmin ||
+      !this.itemSelecionado ||
+      !this.novaLojaPainel.nome.trim() ||
+      !this.novaLojaPainel.url.trim()
+    )
+      return;
 
     this.catalogoService.adicionarLojaAoItem(this.itemSelecionado.id, {
       nome: this.novaLojaPainel.nome.trim(),
       formato: this.novaLojaPainel.formato,
       precoEstimado: this.formatarPreco(this.novaLojaPainel.precoEstimado),
-      url: this.formatarUrl(this.novaLojaPainel.url)
+      url: this.formatarUrl(this.novaLojaPainel.url),
     });
 
     this.novaLojaPainel = { nome: '', formato: 'Físico', precoEstimado: '', url: '' };
@@ -280,7 +298,7 @@ export class Catalogo implements OnInit {
       nome: '',
       formato: 'Físico',
       precoEstimado: '',
-      url: ''
+      url: '',
     });
   }
 
@@ -296,7 +314,7 @@ export class Catalogo implements OnInit {
       usuario: 'Árthur Machado',
       texto: this.novoComentarioTexto.trim(),
       nota: this.itemSelecionado.minhaNota || 5,
-      data: 'Agora mesmo'
+      data: 'Agora mesmo',
     });
     this.novoComentarioTexto = '';
     this.catalogoService.salvarNoStorage();
@@ -309,6 +327,7 @@ export class Catalogo implements OnInit {
 
   abrirModalCadastro(): void {
     if (!this.isAdmin) return;
+    this.erroModalCadastro = '';
     this.itemEditandoId = null;
 
     const proximaOrdem = this.timelineFiltrada.length + 1;
@@ -323,9 +342,7 @@ export class Catalogo implements OnInit {
       sinopseCurta: '',
       capaUrl: '',
       corCapa: 'from-orange-700 to-slate-950',
-      lojas: [
-        { nome: '', formato: 'Físico', precoEstimado: '', url: '' }
-      ]
+      lojas: [{ nome: '', formato: 'Físico', precoEstimado: '', url: '' }],
     };
     this.modalCadastroAberto = true;
   }
@@ -334,6 +351,7 @@ export class Catalogo implements OnInit {
     if (event) event.stopPropagation();
     if (!this.isAdmin) return;
 
+    this.erroModalCadastro = '';
     this.itemEditandoId = item.id;
     this.novoItem = {
       titulo: item.titulo,
@@ -346,26 +364,33 @@ export class Catalogo implements OnInit {
       sinopseCurta: item.sinopseCurta,
       capaUrl: item.capaUrl,
       corCapa: item.corCapa,
-      lojas: item.lojas.length > 0
-        ? item.lojas.map(l => ({ ...l, precoEstimado: l.precoEstimado.replace(/^R\$\s?/, '') }))
-        : [{ nome: '', formato: 'Físico', precoEstimado: '', url: '' }]
+      lojas:
+        item.lojas.length > 0
+          ? item.lojas.map((l) => ({ ...l, precoEstimado: l.precoEstimado.replace(/^R\$\s?/, '') }))
+          : [{ nome: '', formato: 'Físico', precoEstimado: '', url: '' }],
     };
     this.modalCadastroAberto = true;
   }
 
   salvarNoCatalogo(): void {
     if (!this.isAdmin) return;
-    if (!this.novoItem.titulo.trim() || !this.novoItem.autor.trim() || !this.novoItem.universo.trim()) {
+
+    if (
+      !this.novoItem.titulo.trim() ||
+      !this.novoItem.autor.trim() ||
+      !this.novoItem.universo.trim()
+    ) {
+      this.erroModalCadastro = 'Preencha os campos obrigatórios: Título, Autor(a) e Universo.';
       return;
     }
 
     const lojasValidas: LojaParceira[] = this.novoItem.lojas
-      .filter(l => l.nome.trim() && l.url.trim())
-      .map(l => ({
+      .filter((l) => l.nome.trim() && l.url.trim())
+      .map((l) => ({
         nome: l.nome.trim(),
         formato: l.formato,
         precoEstimado: this.formatarPreco(l.precoEstimado),
-        url: this.formatarUrl(l.url)
+        url: this.formatarUrl(l.url),
       }));
 
     const payload = {
@@ -376,33 +401,43 @@ export class Catalogo implements OnInit {
       marcoTemporal: this.novoItem.marcoTemporal.trim() || 'Cronologia Principal',
       midia: this.novoItem.midia,
       categoriaArco: this.novoItem.categoriaArco,
-      sinopseCurta: this.novoItem.sinopseCurta.trim() || 'Item registrado no catálogo do Chronicals.',
+      sinopseCurta:
+        this.novoItem.sinopseCurta.trim() || 'Item registrado no catálogo do Chronicals.',
       capaUrl: this.novoItem.capaUrl.trim(),
       corCapa: this.novoItem.corCapa,
-      lojas: lojasValidas
+      lojas: lojasValidas,
     };
 
-    if (this.itemEditandoId !== null) {
-      const atualizado = this.catalogoService.editarItemCatalogo(this.itemEditandoId, payload);
-      if (atualizado) {
-        this.universoAtivo = atualizado.universo;
-        if (this.itemSelecionado?.id === atualizado.id) {
-          this.itemSelecionado = atualizado;
-        }
-      }
-    } else {
-      const criado = this.catalogoService.adicionarAoCatalogo(payload);
-      this.universoAtivo = criado.universo;
-    }
+    try {
+      this.erroModalCadastro = '';
 
-    this.modalCadastroAberto = false;
-    this.itemEditandoId = null;
+      if (this.itemEditandoId !== null) {
+        const atualizado = this.catalogoService.editarItemCatalogo(this.itemEditandoId, payload);
+        if (atualizado) {
+          this.universoAtivo = atualizado.universo;
+          if (this.itemSelecionado?.id === atualizado.id) {
+            this.itemSelecionado = atualizado;
+          }
+        }
+      } else {
+        const criado = this.catalogoService.adicionarAoCatalogo(payload);
+        this.universoAtivo = criado.universo;
+      }
+
+      this.catalogo = this.catalogoService.listarCatalogo();
+      this.modalCadastroAberto = false;
+      this.itemEditandoId = null;
+    } catch (erro: any) {
+      this.erroModalCadastro = erro?.message || 'Não foi possível salvar a obra.';
+    }
   }
 
   excluirItemEmEdicao(): void {
     if (!this.isAdmin || this.itemEditandoId === null) return;
 
     this.catalogoService.excluirItemCatalogo(this.itemEditandoId);
+    this.catalogo = this.catalogoService.listarCatalogo();
+
     if (this.itemSelecionado?.id === this.itemEditandoId) {
       this.itemSelecionado = null;
     }

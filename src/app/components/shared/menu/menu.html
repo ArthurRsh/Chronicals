@@ -1,9 +1,150 @@
-<nav>
-  <ul>
-    <app-menu-item label="Página Inicial" rota="/">Página Inicial</app-menu-item>
-    <app-menu-item label="Catálogo" rota="/catalogo">Catálogo</app-menu-item>
-    <app-menu-item label="Cronologia" rota="/cronologia">Cronologia</app-menu-item>
-    <app-menu-item label="Autores" rota="/autores">Autores</app-menu-item>
-    <app-menu-item label="Sobre" rota="/sobre">Sobre</app-menu-item>
-  </ul>
-</nav>
+<header class="border-b border-slate-800/80 bg-[#0A0F1E]/95 backdrop-blur-md sticky top-0 z-40">
+  <div class="max-w-7xl mx-auto px-6 py-3 flex items-center justify-between gap-4">
+    <!-- Logo Chronicals -->
+    <a routerLink="/inicio" class="flex items-center gap-3 shrink-0 cursor-pointer">
+      <div
+        class="w-9 h-9 rounded-xl bg-orange-500 flex items-center justify-center font-black text-slate-950 shadow-lg shadow-orange-500/30"
+      >
+        C
+      </div>
+      <div>
+        <span class="text-xl font-extrabold tracking-tight block leading-none text-[#F8FAFC]"
+          >Chronicals</span
+        >
+        <span class="text-[10px] text-orange-400 font-medium hidden sm:block"
+          >A sua leitura, na ordem certa.</span
+        >
+      </div>
+    </a>
+
+    <!-- Barra de Busca Global Centralizada -->
+    <div class="relative flex-1 max-w-xl">
+      <div
+        class="flex items-center px-4 py-2 rounded-full bg-[#060913] border border-slate-700/90 focus-within:border-orange-500 transition shadow-inner"
+      >
+        <input
+          type="text"
+          [(ngModel)]="termoBuscaGlobal"
+          placeholder="Pesquisar obra, autor ou universo em todo o catálogo..."
+          class="w-full bg-transparent text-xs sm:text-sm text-[#F8FAFC] placeholder-slate-500 focus:outline-none"
+        />
+        @if (termoBuscaGlobal) {
+          <button
+            type="button"
+            (click)="limparBusca()"
+            class="text-xs text-slate-400 hover:text-white ml-2"
+          >
+            ✕
+          </button>
+        }
+      </div>
+
+      @if (termoBuscaGlobal.trim()) {
+        <div
+          class="absolute left-0 right-0 mt-2 rounded-2xl bg-[#0D1326] border border-orange-500/50 shadow-2xl overflow-hidden z-50 max-h-96 overflow-y-auto"
+        >
+          <div
+            class="px-4 py-2 bg-[#060913] border-b border-slate-800 flex items-center justify-between"
+          >
+            <span class="text-[11px] font-bold uppercase tracking-wider text-orange-400">
+              Resultados em todo o catálogo ({{ resultadosBuscaGlobal.length }})
+            </span>
+            <span class="text-[10px] text-slate-500">Todos os universos</span>
+          </div>
+
+          @for (item of resultadosBuscaGlobal; track item.id) {
+            <div
+              (click)="irParaObraNoCatalogo(item)"
+              class="p-3 hover:bg-slate-800/70 border-b border-slate-800/60 last:border-b-0 flex items-center gap-3 cursor-pointer transition"
+            >
+              <div
+                class="w-10 h-14 rounded-lg overflow-hidden shrink-0 bg-gradient-to-br {{
+                  item.corCapa
+                }}"
+              >
+                @if (item.capaUrl) {
+                  <img
+                    [src]="item.capaUrl"
+                    [alt]="item.titulo"
+                    (error)="tratarErroImagem($event)"
+                    class="w-full h-full object-cover"
+                  />
+                }
+              </div>
+
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-2">
+                  <span
+                    class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-orange-500/20 text-orange-400 border border-orange-500/40"
+                  >
+                    {{ item.universo }}
+                  </span>
+                  <span class="text-[10px] text-slate-400"
+                    >{{ item.midia }} • {{ item.ordemCronologica }}º</span
+                  >
+                </div>
+                <p class="text-sm font-bold text-[#F8FAFC] truncate mt-0.5">{{ item.titulo }}</p>
+                <p class="text-[11px] text-slate-400">Por {{ item.autor }}</p>
+              </div>
+
+              <span class="text-xs font-bold text-orange-400 shrink-0">Abrir →</span>
+            </div>
+          } @empty {
+            <div class="p-6 text-center text-xs text-slate-400">
+              Nenhuma obra encontrada para "<strong class="text-white">{{
+                termoBuscaGlobal
+              }}</strong
+              >" em nenhum universo cadastrado.
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    <!-- Menu + Ícone de Perfil -->
+    <div class="flex items-center gap-4 shrink-0">
+      <nav class="hidden lg:flex items-center gap-5 text-sm font-medium text-slate-400">
+        <a
+          routerLink="/inicio"
+          routerLinkActive="text-orange-400 font-semibold"
+          class="hover:text-[#F8FAFC] transition cursor-pointer"
+        >
+          Início
+        </a>
+        <a
+          routerLink="/catalogo"
+          routerLinkActive="text-orange-400 font-semibold"
+          class="hover:text-[#F8FAFC] transition cursor-pointer"
+        >
+          Catálogo
+        </a>
+        <a
+          routerLink="/autores"
+          routerLinkActive="text-orange-400 font-semibold"
+          class="hover:text-[#F8FAFC] transition cursor-pointer"
+        >
+          Autores
+        </a>
+        <a
+          routerLink="/cronologia"
+          routerLinkActive="text-orange-400 font-semibold"
+          class="hover:text-[#F8FAFC] transition cursor-pointer"
+        >
+          Cronologia
+        </a>
+      </nav>
+
+      <button
+        (click)="alternarModoAdmin()"
+        title="Alternar Perfil (Admin / Leitor)"
+        [class]="
+          isAdmin
+            ? 'w-10 h-10 rounded-full bg-emerald-950/90 text-emerald-400 border border-emerald-600 flex items-center justify-center text-xs font-black shadow cursor-pointer'
+            : 'w-10 h-10 rounded-full bg-slate-800 text-slate-200 border border-slate-700 flex items-center justify-center text-xs font-bold cursor-pointer'
+        "
+      >
+        {{ isAdmin ? 'ADM' : 'USR' }}
+      </button>
+    </div>
+  </div>
+</header>

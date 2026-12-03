@@ -1,64 +1,344 @@
 <div class="min-h-screen bg-[#060913] text-[#F8FAFC] flex flex-col">
+  <app-menu></app-menu>
 
-  <!-- Cabeçalho Global -->
-  <header class="border-b border-slate-800/80 bg-[#0A0F1E]/90 backdrop-blur-md sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-4">
-      <a routerLink="/inicio" class="flex items-center gap-3 cursor-pointer">
-        <div class="w-9 h-9 rounded-xl bg-orange-500 flex items-center justify-center font-black text-slate-950 shadow-lg shadow-orange-500/30">
-          C
+  <main class="max-w-7xl w-full mx-auto px-6 py-8 flex-1 space-y-12">
+    <!-- SEÇÃO 1: BANNER CENTRAL DE NOTÍCIAS -->
+    <section class="max-w-4xl mx-auto">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <span class="text-[11px] font-bold uppercase tracking-widest text-orange-400">
+          Notícias & Lançamentos • Livros e Mangás
+        </span>
+
+        @if (isAdmin) {
+          <div class="flex items-center gap-2">
+            @if (noticiaAtual) {
+              <button
+                (click)="abrirModalEditarNoticia()"
+                class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-orange-500 text-orange-400 hover:text-slate-950 border border-orange-500/40 text-[11px] font-bold transition"
+              >
+                ✎ Editar Notícia
+              </button>
+              <button
+                (click)="excluirNoticiaAtual()"
+                class="px-2.5 py-1 rounded-lg bg-red-950/70 hover:bg-red-900 text-red-400 border border-red-800/60 text-[11px] font-bold transition"
+              >
+                Excluir
+              </button>
+            }
+            <button
+              (click)="abrirModalNoticia()"
+              class="px-3 py-1 rounded-lg bg-orange-500 hover:bg-orange-400 text-slate-950 text-[11px] font-extrabold transition"
+            >
+              + Publicar Notícia
+            </button>
+          </div>
+        }
+      </div>
+
+      @if (noticiaAtual; as noticia) {
+        <div
+          class="relative rounded-2xl overflow-hidden border border-slate-800 bg-gradient-to-br from-[#121a33] via-[#0D1326] to-[#060913] shadow-2xl min-h-[300px] sm:min-h-[340px] flex items-end"
+        >
+          @if (noticia.imagemUrl) {
+            <img
+              [src]="noticia.imagemUrl"
+              [alt]="noticia.titulo"
+              (error)="tratarErroImagem($event)"
+              class="absolute inset-0 w-full h-full object-cover object-center opacity-55"
+            />
+          }
+
+          <div
+            class="absolute inset-0 bg-gradient-to-t from-[#060913] via-[#060913]/75 to-transparent"
+          ></div>
+
+          @if (noticias.length > 1) {
+            <button
+              (click)="noticiaAnterior()"
+              class="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-black/60 hover:bg-orange-500 text-white hover:text-slate-950 font-black flex items-center justify-center transition"
+            >
+              ‹
+            </button>
+            <button
+              (click)="proximaNoticia()"
+              class="absolute right-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-black/60 hover:bg-orange-500 text-white hover:text-slate-950 font-black flex items-center justify-center transition"
+            >
+              ›
+            </button>
+          }
+
+          <div
+            class="relative z-10 p-6 sm:p-8 w-full flex flex-col sm:flex-row sm:items-end justify-between gap-4"
+          >
+            <div class="max-w-2xl space-y-2">
+              <div class="flex items-center gap-2">
+                <span
+                  class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-orange-500 text-slate-950"
+                >
+                  {{ noticia.tag }}
+                </span>
+                <span class="text-[11px] text-slate-400">{{ noticia.dataPublicacao }}</span>
+              </div>
+
+              <h1 class="text-xl sm:text-3xl font-extrabold text-white leading-tight">
+                {{ noticia.titulo }}
+              </h1>
+              <p class="text-xs sm:text-sm text-slate-300 line-clamp-2">
+                {{ noticia.resumo }}
+              </p>
+            </div>
+
+            <a
+              routerLink="/catalogo"
+              [queryParams]="
+                noticia.universoRelacionado ? { universo: noticia.universoRelacionado } : {}
+              "
+              class="px-4 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-400 text-slate-950 text-xs font-extrabold uppercase tracking-wide shrink-0 transition shadow-lg shadow-orange-500/20"
+            >
+              Ver no Catálogo
+            </a>
+          </div>
         </div>
+
+        @if (noticias.length > 1) {
+          <div class="flex items-center justify-center gap-2 mt-3">
+            @for (n of noticias; track n.id; let i = $index) {
+              <button
+                (click)="selecionarNoticia(i)"
+                [class]="
+                  i === indiceNoticiaAtiva
+                    ? 'w-6 h-2 rounded-full bg-orange-500 transition-all'
+                    : 'w-2 h-2 rounded-full bg-slate-700 hover:bg-slate-500 transition-all'
+                "
+              ></button>
+            }
+          </div>
+        }
+      } @else {
+        <div class="py-12 text-center border border-dashed border-slate-800 rounded-2xl space-y-3">
+          <p class="text-sm text-slate-400">Nenhuma notícia publicada no banner ainda.</p>
+          @if (isAdmin) {
+            <button
+              (click)="abrirModalNoticia()"
+              class="px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-400 text-slate-950 text-xs font-extrabold transition"
+            >
+              + Publicar Primeira Notícia
+            </button>
+          }
+        </div>
+      }
+    </section>
+
+    <!-- SEÇÃO 2: FILEIRA HORIZONTAL DE OBRAS (< e >) -->
+    <section class="max-w-6xl mx-auto">
+      <div class="flex items-center justify-between mb-4">
         <div>
-          <span class="text-lg font-extrabold tracking-tight block leading-none text-[#F8FAFC]">Chronicals</span>
-          <span class="text-[11px] text-orange-400 font-medium">A sua leitura, na ordem certa.</span>
+          <span class="text-[11px] font-bold uppercase tracking-widest text-orange-400"
+            >Acervo Global</span
+          >
+          <h2 class="text-lg sm:text-xl font-extrabold text-[#F8FAFC]">
+            Obras Cadastradas no Chronicals ({{ obrasDestaque.length }})
+          </h2>
         </div>
-      </a>
 
-      <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-400">
-        <a
-          routerLink="/inicio"
-          routerLinkActive="text-orange-400 font-semibold border-b-2 border-orange-500"
-          class="hover:text-[#F8FAFC] py-5 transition cursor-pointer">
-          Início
+        <a routerLink="/catalogo" class="text-xs font-bold text-orange-400 hover:underline">
+          Abrir Catálogo Completo →
         </a>
-        <a
-          routerLink="/catalogo"
-          routerLinkActive="text-orange-400 font-semibold border-b-2 border-orange-500"
-          class="hover:text-[#F8FAFC] py-5 transition cursor-pointer">
-          Catálogo
-        </a>
-        <a
-          routerLink="/autores"
-          routerLinkActive="text-orange-400 font-semibold border-b-2 border-orange-500"
-          class="hover:text-[#F8FAFC] py-5 transition cursor-pointer">
-          Autores
-        </a>
-        <a
-          routerLink="/cronologia"
-          routerLinkActive="text-orange-400 font-semibold border-b-2 border-orange-500"
-          class="hover:text-[#F8FAFC] py-5 transition cursor-pointer">
-          Cronologia
-        </a>
-      </nav>
+      </div>
 
-      <a
-        routerLink="/catalogo"
-        class="px-4 py-2 rounded-lg bg-orange-500 hover:bg-orange-400 text-slate-950 text-xs font-extrabold transition shadow-md shadow-orange-500/20">
-        Ir para o Catálogo
-      </a>
-    </div>
-  </header>
+      @if (obrasDestaque.length > 0) {
+        <div class="relative flex items-center gap-3">
+          <button
+            type="button"
+            (click)="rolarCarrossel('esquerda')"
+            class="w-10 h-10 rounded-full bg-[#0D1326] border border-slate-800 hover:border-orange-500 hover:text-orange-400 text-slate-200 font-black text-lg flex items-center justify-center shrink-0 transition shadow-lg"
+          >
+            &lt;
+          </button>
 
-  <main class="max-w-7xl w-full mx-auto px-6 py-16 flex-1 flex flex-col items-center justify-center text-center">
-    <span class="text-[11px] font-bold uppercase tracking-widest text-orange-400 mb-2">Em Construção</span>
-    <h1 class="text-3xl font-extrabold tracking-tight mb-3">Página Inicial do <span class="text-orange-500">Chronicals</span></h1>
-    <p class="text-sm text-slate-400 max-w-md mb-6">
-      O catálogo completo, os universos e a sua lista de leitura foram movidos para a aba Catálogo.
-    </p>
-    <a
-      routerLink="/catalogo"
-      class="px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-400 text-slate-950 text-xs font-extrabold transition">
-      Abrir Catálogo
-    </a>
+          <div #carrosselObras class="flex gap-5 overflow-x-auto py-2 scroll-smooth flex-1">
+            @for (obra of obrasDestaque; track obra.id) {
+              <div
+                (click)="irParaObraNoCatalogo(obra)"
+                class="w-40 sm:w-44 shrink-0 group cursor-pointer space-y-2"
+              >
+                <div
+                  class="relative h-60 rounded-xl overflow-hidden border border-slate-800 group-hover:border-orange-500 group-hover:-translate-y-1 transition-all duration-200 bg-gradient-to-br {{
+                    obra.corCapa
+                  }} shadow-lg"
+                >
+                  @if (obra.capaUrl) {
+                    <img
+                      [src]="obra.capaUrl"
+                      [alt]="obra.titulo"
+                      (error)="tratarErroImagem($event)"
+                      class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300"
+                    />
+                  }
+
+                  <div
+                    class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/30"
+                  ></div>
+
+                  <span
+                    class="absolute top-2 left-2 px-2 py-0.5 rounded bg-black/75 text-[10px] font-bold text-orange-400"
+                  >
+                    {{ obra.universo }}
+                  </span>
+
+                  <span
+                    class="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-orange-500 text-slate-950 text-[10px] font-black"
+                  >
+                    {{ obra.ordemCronologica }}º
+                  </span>
+                </div>
+
+                <div>
+                  <h3
+                    class="text-xs font-extrabold text-[#F8FAFC] group-hover:text-orange-400 truncate transition"
+                  >
+                    {{ obra.titulo }}
+                  </h3>
+                  <p class="text-[11px] text-slate-400 truncate">{{ obra.autor }}</p>
+                </div>
+              </div>
+            }
+          </div>
+
+          <button
+            type="button"
+            (click)="rolarCarrossel('direita')"
+            class="w-10 h-10 rounded-full bg-[#0D1326] border border-slate-800 hover:border-orange-500 hover:text-orange-400 text-slate-200 font-black text-lg flex items-center justify-center shrink-0 transition shadow-lg"
+          >
+            &gt;
+          </button>
+        </div>
+      } @else {
+        <div class="py-12 text-center border border-dashed border-slate-800 rounded-2xl space-y-3">
+          <p class="text-sm text-slate-400">Nenhuma obra foi cadastrada no catálogo ainda.</p>
+          <a
+            routerLink="/catalogo"
+            class="inline-block px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-400 text-slate-950 text-xs font-extrabold transition"
+          >
+            Ir para o Catálogo Cadastrar Obras
+          </a>
+        </div>
+      }
+    </section>
   </main>
 
+  <!-- Modal de Publicar / Editar Notícia (Admin) -->
+  @if (modalNoticiaAberto && isAdmin) {
+    <div
+      class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+    >
+      <div
+        class="bg-[#0D1326] border border-orange-500/40 rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl space-y-4"
+      >
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-widest text-orange-400">
+              {{
+                noticiaEditandoId !== null ? 'Editorial • Editar Publicação' : 'Editorial • Admin'
+              }}
+            </span>
+            <h2 class="text-lg font-extrabold text-[#F8FAFC]">
+              {{
+                noticiaEditandoId !== null
+                  ? 'Editar Notícia do Banner'
+                  : 'Publicar Notícia na Página Inicial'
+              }}
+            </h2>
+          </div>
+          <button
+            (click)="modalNoticiaAberto = false"
+            class="text-slate-400 hover:text-white text-sm"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div class="space-y-3 text-xs">
+          <div>
+            <label class="text-slate-400 block mb-1">Categoria / Tag</label>
+            <input
+              type="text"
+              [(ngModel)]="formNoticia.tag"
+              placeholder="Ex: Lançamento • Mangá"
+              class="w-full px-3 py-2 rounded-lg bg-[#060913] border border-slate-800 text-white focus:border-orange-500 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label class="text-slate-400 block mb-1">Título da Notícia *</label>
+            <input
+              type="text"
+              [(ngModel)]="formNoticia.titulo"
+              placeholder="Ex: Novo volume de Vagabond ganha data de lançamento"
+              class="w-full px-3 py-2 rounded-lg bg-[#060913] border border-slate-800 text-white focus:border-orange-500 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label class="text-slate-400 block mb-1"
+              >URL da Imagem (ou caminho em public/, ex: noticias/capa.jpg)</label
+            >
+            <input
+              type="text"
+              [(ngModel)]="formNoticia.imagemUrl"
+              placeholder="https://... ou noticias/sbr.jpg"
+              class="w-full px-3 py-2 rounded-lg bg-[#060913] border border-slate-800 text-white focus:border-orange-500 focus:outline-none"
+            />
+
+            @if (formNoticia.imagemUrl.trim()) {
+              <div
+                class="mt-2 h-24 rounded-lg overflow-hidden border border-slate-800 bg-[#060913]"
+              >
+                <img
+                  [src]="formNoticia.imagemUrl"
+                  alt="Pré-visualização"
+                  class="w-full h-full object-cover"
+                />
+              </div>
+            }
+          </div>
+
+          <div>
+            <label class="text-slate-400 block mb-1">Universo Relacionado (opcional)</label>
+            <input
+              type="text"
+              [(ngModel)]="formNoticia.universoRelacionado"
+              placeholder="Ex: Bleach, JoJo, Vagabond"
+              class="w-full px-3 py-2 rounded-lg bg-[#060913] border border-slate-800 text-white focus:border-orange-500 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label class="text-slate-400 block mb-1">Resumo</label>
+            <textarea
+              rows="3"
+              [(ngModel)]="formNoticia.resumo"
+              placeholder="Resumo curto exibido no banner principal..."
+              class="w-full px-3 py-2 rounded-lg bg-[#060913] border border-slate-800 text-white focus:border-orange-500 focus:outline-none"
+            ></textarea>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-800">
+          <button
+            (click)="modalNoticiaAberto = false"
+            class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300"
+          >
+            Cancelar
+          </button>
+          <button
+            (click)="salvarNoticia()"
+            class="px-5 py-2 rounded-lg bg-orange-500 hover:bg-orange-400 text-slate-950 text-xs font-extrabold transition"
+          >
+            {{ noticiaEditandoId !== null ? 'Salvar Alterações' : 'Publicar Notícia' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
 </div>
